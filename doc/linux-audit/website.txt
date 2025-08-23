@@ -1,0 +1,7 @@
+
+
+https://people.redhat.com/sgrubb/audit/
+
+https://people.redhat.com/sgrubb/audit/record-fields.html
+
+https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/6/html-single/security_guide/index#sect-Security_Guide-Vulnerability_Assessment-Defining_Assessment_and_Testing

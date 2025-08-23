@@ -1,0 +1,29 @@
+1、生成CA
+	1.1 生成CA私钥
+		openssl genrsa -out ca.key 2048
+	1.2 生成CA自签名证书
+		openssl req -new -x509 -days 365 -key ca.key -out ca.crt -subj "/C=CN/ST=GD/L=SZ/O=COMPANY/CN=MyCA"
+		这里使用了req命令来创建一个新的证书请求，并使用-x509选项来直接自签名这个请求，生成一个证书
+		-days参数设置了证书的有效期为一年（365天）
+		-subj参数定义了证书的主题信息，包括国家（C）、省份（ST）、城市（L）、组织（O）和通用名（CN）等。
+
+2、生成服务端证书和私钥
+	2.1 生成服务端私钥
+		openssl genrsa -out server.key 2048
+	2.2 生成服务端证书签名请求（CSR）
+		openssl req -new -key server.key -out server.csr -subj "/C=CN/ST=GD/L=SZ/O=COMPANY/CN=myserver.example.com"
+	2.3 使用CA证书和私钥签名服务端CSR，生成服务端证书
+		openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 365
+		这里使用x509命令将CSR签名为证书。-CA和-CAkey参数分别指定了用于签名的CA证书和私钥。
+		-CAcreateserial选项会在签名过程中自动生成一个序列号文件（如果尚不存在的话）。
+
+3、生成客户端证书和私钥
+	3.1、生成客户端私钥
+		openssl genrsa -out client.key 2048
+	3.2 生成客户端证书签名请求（CSR）
+		openssl req -new -key client.key -out client.csr -subj "/C=CN/ST=GD/L=SZ/O=COMPANY/CN=myclient.example.com"
+	3.3 使用CA证书和私钥签名客户端CSR，生成客户端证书
+		由于客户端证书可能需要包含额外的扩展（例如extendedKeyUsage=clientAuth），你可能需要创建一个扩展配置文件（如extfile.cnf），并在签名时引用它：
+		echo extendedKeyUsage = clientAuth > extfile.cnf  
+		openssl x509 -req -in client.csr -CA ca.crt -CAkey ca.key -CAcreateserial -extfile extfile.cnf -out client.crt -days 365
+		这里extfile.cnf文件指定了证书扩展，使得该证书适合用于客户端身份验证。

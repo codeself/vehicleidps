@@ -1,0 +1,21 @@
+1、文件监控规则
+	
+	消息头里的CMD为：HIDPS_RULE_CMD          2
+	TLV里的T为：HIDPS_AUDIT_RULE_TAG    1
+	
+	消息体TLV中的V采用linux audit-usespace里一样的规则。
+
+	规则示例如下(V的内容)：
+		对文件dd读的审计规则：(对任意文件的读审计规则都需要"-k readfd"，为固定配置项)
+		auditctl -w /aaa/bbb/ccc/dd -p r -k readfd
+
+		对文件dd写的审计规则：(对任意文件的写审计规则都需要"-k writefd"，为固定配置项)
+		auditctl -w /aaa/bbb/ccc/dd -p w -k writefd
+
+		对文件dd执行的审计规则：(对任意文件的执行审计规则都需要"exefd"，为固定配置项)
+		auditctl -w /aaa/bbb/ccc/dd -p x -k exefd
+
+		对文件dd属性变更的审计规则：(对任意文件的执行属性变更规则都需要"attfd"，为固定配置项)
+		auditctl -w /aaa/bbb/ccc/dd -p a -k attfd
+
+		暂不支持合并为 -p rwxa。需分开。

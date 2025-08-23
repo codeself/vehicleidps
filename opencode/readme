@@ -1,0 +1,283 @@
+audit-userspace
+    download: https://github.com/linux-audit/audit-userspace/releases/tag/v3.1.1
+    version: 3.1.1
+    license: LGPL 2.1
+
+jansson
+    download: https://github.com/akheron/jansson/tree/v2.14 
+    version: 2.14
+    license: MIT license
+
+cgroup
+    download: https://github.com/libcgroup/libcgroup/tree/v3.1.0
+    version: 3.1.0
+    license: LGPL-2.1
+    remarks: 为解决非root用户下执行autoreconf -fi 错误 "Can't locate object method "none" via package "libcgroup_la"
+             在root下执行autoreconf -fi后重打包。sudo autoreconf -fi
+
+	automake 1.13版本编译可通过，1.16不行。
+	如果出现错误：/usr/local/bin/automake line 1794.
+	可以查看：
+		which automake
+		sudo which automake
+
+		# 如果不同，强制使用系统路径
+		export PATH=/usr/bin:/usr/local/bin:$PATH
+
+libev
+    download: http://software.schmorp.de/pkg/libev.html
+    version: 4.33
+    license: GPLV2
+
+mbedtls
+    download: https://github.com/Mbed-TLS/mbedtls/tree/v3.6.0 
+    version: 3.6.0
+    license: Apache-2.0 OR GPL-2.0-or-later
+
+zlib
+    download: https://github.com/madler/zlib/tree/v1.3.1
+    version: 1.3.1
+    license:  zlib License
+
+libhl
+	download: https://github.com/xant/libhl/tree/libhl-3.1
+	version: 3.1
+	license: GPLV3
+
+openssl:
+	download: https://github.com/openssl/openssl/releases/tag/openssl-3.2.3
+	version: 1.3.1
+	license: Apache License v2.0
+	编译环境安装：sudo yum -y install perl-IPC-Cmd
+
+
+
+
+修改说明：
+1、libhl
+	1、增加空指针检查
+	queue_push_left() 
+	{
+		if (NULL == entry)
+			return 1;
+	}
+
+	queue_push_right()
+	{
+		if (NULL == entry)
+			return 1;
+	}
+
+
+2、audit-userspace
+
+audit-userspace-3.1.1/configure.ac
+   472 withval=""
+473 AC_ARG_WITH(platform,
+474 [  --with-platform[=linux|android]   Platform difference conf(lib).],
+475 [ case "$withval" in
+476     linux)
+477         LIBPLATFORM="-lpthread"
+478         ;;
+479     android)
+480         LIBPLATFORM="-lc"
+481         echo "#define ANDROID 1" >>confdefs.h
+482         ;;
+483     *)  
+484         LIBPLATFORM="-lpthread"
+485         ;;
+486     esac ],
+487 )
+488 if test x"${with-platform}" = android; then
+489     AC_DEFINE(ANDROID,1,[android platform macro])
+490 fi
+
+
+audit-userspace-3.1.1/Makefile.am
+    删除编译bindings SUBDIRS = common lib auparse audisp src/libev src tools init.d
+
+
+vim audisp/Makefile.am
+    LDADD = lpthread  改为LDADD = @LIBPLATFORM@
+
+
+vim src/Makefile.am 
+    auditd_LDADD 里面的lpthread改为@LIBPLATFORM@
+
+
+auparse/interpret.c
+#ifdef ANDROID
+   #include <netinet/in.h>
+ #endif
+
+
+ auparse/auparse.h
+    54行删除__attribute_malloc__
+
+
+audisp/plugins/af_unix/audisp-af_unix.c 此处代码不在静态库，修改对程序无影响
+从fcntl(sock, F_SETFL, cmd|FNDELAY|FD_CLOEXEC)改为：
+ #ifdef ANDROID
+     fcntl(sock, F_SETFL, cmd);
+ #else
+     fcntl(sock, F_SETFL, cmd|FNDELAY|FD_CLOEXEC);
+ #endif
+
+
+audisp/plugins/remote/remote-config.c
+ 从if (fgets_unlocked(buf, 128, f)) {
+ 改为：
+ #ifdef ANDORID
+      if (fgets_unlocked(buf, 128, f)) {
+#else   
+     if (fgets(buf, 128, f)) {
+#endif
+
+
+src/auditd-event.c
+    从pthread_cancel(flush_thread);
+    改为：
+    #ifdef ANDROID
+         pthread_kill(flush_thread, SIGQUIT);
+    #else
+         pthread_cancel(flush_thread);
+    #endif
+
+    从
+    改为：
+    #ifdef ANDROID
+        rc = fflush(log_file);
+    #else
+        rc = fflush_unlocked(log_file);
+    #endif
+
+
+src/auditctl.c
+    从if (fgets_unlocked(buf, LINE_SIZE, f)) {
+    改为
+    #ifdef ANDROID
+         if (fgets(buf, LINE_SIZE, f)) {
+    #else
+         if (fgets_unlocked(buf, LINE_SIZE, f)) {
+    #endif
+
+
+src/auditd-config.c
+    从while (fgets_unlocked(buf, size, f)) {
+    改为:
+    #ifdef ANDROID
+         while (fgets(buf, size, f)) {
+    #else
+         while (fgets_unlocked(buf, size, f)) {
+    #endif
+
+
+src/ausearch.c
+    从rc = fgets_unlocked(buff, MAX_AUDIT_MESSAGE_LENGTH, log_fd);
+    改为：
+     #ifdef ANDROID
+             rc = fgets(buff, MAX_AUDIT_MESSAGE_LENGTH,
+                         log_fd);
+     #else               
+             rc = fgets_unlocked(buff, MAX_AUDIT_MESSAGE_LENGTH,
+                         log_fd);
+     #endif
+
+
+src/aureport.c
+    从rc = fgets_unlocked(buff, MAX_AUDIT_MESSAGE_LENGTH, log_fd);
+    改为：
+    #ifdef ANDROID
+             rc = fgets(buff, MAX_AUDIT_MESSAGE_LENGTH,
+                         log_fd);
+     #else               
+             rc = fgets_unlocked(buff, MAX_AUDIT_MESSAGE_LENGTH,
+                         log_fd);
+     #endif
+
+
+audisp/audispd-pconfig.c 
+    从while (fgets_unlocked(buf, size, f)) {
+    改为：
+    #ifdef ANDROID
+        while (fgets(buf, size, f)) {
+    #else
+        while (fgets_unlocked(buf, size, f)) {
+    #endif
+
+
+audisp/plugins/ids/ids_config.c
+    从while (fgets_unlocked(buf, size, f)) {
+    改为：
+    #ifdef ANDROID
+        while (fgets(buf, size, f)) {
+    #else
+        while (fgets_unlocked(buf, size, f)) {
+    #endif
+
+
+auparse/auditd-config.c
+    从while (fgets_unlocked(buf, size, f)) {
+    改为：
+    #ifdef ANDROID
+        while (fgets(buf, size, f)) {
+    #else
+        while (fgets_unlocked(buf, size, f)) {
+    #endif 
+
+auparse/auparse.c
+    secure_getenv()--->getenv()
+
+
+src/auditd-reconfig.c
+    从pthread_cancel(config_thread);
+    改为：
+    #ifdef ANDROID
+            pthread_kill(config_thread, SIGQUIT);
+    #else   
+            pthread_cancel(config_thread);
+    #endif
+
+
+src/delete_all.c
+    增加
+    #ifdef ANDROID
+      #include <sys/select.h>
+    #endif
+
+
+src/ausearch-parse.c
+    增加
+    #ifdef ANDROID
+        #include <netinet/in.h>
+    #endif
+
+
+
+
+
+
+
+3、libcgroup-release-3.1
+configure configure.ac
+    增加
+     case "$TARGET" in
+     *android*)
+       LIBPLATFORM="-lc"
+       ;;
+     *)
+       LIBPLATFORM="-lpthread"
+       ;;
+   esac
+   
+   AC_SUBST(LIBPLATFORM)
+
+src/Makefile.in
+src/Makefile.am
+src/tools/Makefile.in
+src/tools/Makefile.am
+    lphread改为：@LIBPLATFORM@
+
+configure注释掉rpl
+#$as_echo "#define realloc rpl_realloc" >>confdefs.h
+#$as_echo "#define malloc rpl_malloc" >>confdefs.h

@@ -1,0 +1,16 @@
+topo:
+
+		|-----------vsoc
+		|			|
+		|			|
+	tls	|			|tls
+		|			|
+		|			endpoint(tbox)
+		|			|
+		|			|
+		|			|tls
+		|			|
+		|	|------------------|	
+		|	|		|		   |	
+		endpoint1  endpoint2  endpoint3
+		(ECU/DCU)	(ECU/DCU)	(ECU/DCU)

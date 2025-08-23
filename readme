@@ -1,0 +1,74 @@
+Vehicle IDPS
+
+编译说明：
+	1、先创建编译所需的目录，具体目录见顶层Makefile 里的prepare_dirs。如需增加目录需要在NEED_DIR里增加。
+	2、把opencode目录下的开源代码或库解压到编译输出目录output里面。逐个编译，把编译出的.a文件以及头文件放到相应目录。
+	3、可配置宏输出到头文件comm.h里。具体见config.mk。如需增减，修改该文件即可。顶层Makefile 的headerfile驱动生成。
+	4、编译自己的基础库，libbase和libwbaes库。顶层Makefile 的locallib target驱动。
+	5、编译bin程序。
+		src的子目录作为bin程序的根目录。bin程序的根目录里需要有Makefile文件。
+		项目顶层Makefile里会遍历bin程序的Makefile并对其进行编译。
+
+1、开启调试，编译HIDPS、NIDPS。下面命令会完整编译项目，包括依赖库的编译。
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1
+
+2、在完整编译一次项目之后，可执行下面命令编译。不编译依赖库。需要根据参数和config.mk重生成comm.h文件时执行。
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1 DIRECT=1
+
+3、只编译src目录。在完整编译一次项目之后，可执行下面命令编译。不编译依赖库, nidps直接执行make而不是从configure开始。
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1 DIRECT=1 src
+
+4、如果VIN码从配置文件读取需开启VS_DEV_UID_USE_CFG=1选项
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1 VS_DEV_UID_USE_CFG=1
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1 VS_DEV_UID_USE_CFG=1 DIRECT=1
+make DBG=1 VS_HIDPS_ENABLE=1 VS_NIDPS_ENABLE=1 VS_DEV_UID_USE_CFG=1 DIRECT=1 src
+
+
+android 配置
+ndk版本android-ndk-r25c、API level(API=26)等可根据需要修改
+
+64bit
+export NDK=/home/centos/tool/android-ndk-r25c
+export TOOLCHAIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+export TARGET=aarch64-linux-android
+export API=26
+export AR=$TOOLCHAIN/bin/llvm-ar
+export CC=$TOOLCHAIN/bin/$TARGET$API-clang
+export AS=$CC
+export CXX=$TOOLCHAIN/bin/$TARGET$API-clang++
+export LD=$TOOLCHAIN/bin/ld
+export RANLIB=$TOOLCHAIN/bin/llvm-ranlib
+export STRIP=$TOOLCHAIN/bin/llvm-strip
+
+
+
+32bit
+export NDK=/home/centos/tool/android-ndk-r25c
+export TOOLCHAIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64
+export TARGET=armv7a-linux-androideabi
+export API=26
+export AR=$TOOLCHAIN/bin/llvm-ar
+export CC=$TOOLCHAIN/bin/$TARGET$API-clang
+export AS=$CC
+export CXX=$TOOLCHAIN/bin/$TARGET$API-clang++
+export LD=$TOOLCHAIN/bin/ld
+export RANLIB=$TOOLCHAIN/bin/llvm-ranlib
+export STRIP=$TOOLCHAIN/bin/llvm-strip
+
+
+
+依赖：
+sudo apt install autoconf automake libtool
+    如果出现The following packages have unmet dependencies: 可执行后再安装
+    sudo apt --fix-broken install
+
+sudo apt install swig
+
+sudo apt install flex bison
+	Yacc相关
+
+sudo apt install libntl-dev
+    白盒加密，编译宿主机上生成头文件的bin程序需要此库，生成的头文件供交叉编译时使用。
+
+apt install rustc cargo
+    安装rustc编译环

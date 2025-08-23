@@ -1,0 +1,7 @@
+1、编译
+    gcc -o test test.c vs_audit_ctl.c libaudit.a -lcap-ng
+    需要吧libaudit.a 编译好之后和libaudit.h一起引入编译
+2、支持的命令选项
+
+3、参考资料https://people.redhat.com/sgrubb/audit/
+   事件详细表:https://people.redhat.com/sgrubb/audit/record-fields.html    

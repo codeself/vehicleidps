@@ -1,0 +1,25 @@
+如要修改配置数据，手动修改conf_data.h里相关字符串常量。
+
+默认程序编译环境：
+	Linux localhost.localdomain 3.10.0-1160.83.1.el7.x86_64 #1 SMP Wed Jan 25 16:41:43 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+
+
+编译说明：
+	1、分别进入到代码仓库根目录下的lib/base、lib/whitebox执行make编译库文件
+		(不需要交叉编译环境，宿主机编译环境即可, 和步骤3一致的编译环境)
+
+	2、把编译出的库拷贝lib目录
+		cp libbase.a vs_base.h src/configure/lib/
+		cp libwbaes.a aes_whitebox.h src/configure/lib
+
+	3、gcc -o crypt2base64 crypt2base64.c lib/libbase.a lib/libwbaes.a
+		编译可以在任意环境下编译，并不需要在交叉编译环境编译。
+		编译出的程序是用来生成xxx-builtin-data.h头文件。
+
+执行程序
+	./crypt2base64                                                  显示帮助
+	./crypt2base64 endpoint >> endpointconf-builtin-data.h          结果输出到.h文件，可替换对应的.h文件, 文件位置vs/src/endpoint
+	./crypt2base64 epclientcert >> epclientcert-builtin-data.h      结果输出到.h文件，可替换对应的.h文件, 文件位置vs/src/endpoint
+	./crypt2base64 epservercert >> epservercert-builtin-data.h      结果输出到.h文件，可替换对应的.h文件, 文件位置vs/src/endpoint
+	./crypt2base64 nidps >> nidpsconf-builtin-data.h                结果输出到.h文件，可替换对应的.h文件, 文件位置vs/src/endpoint/module/nidps/suricata/src
+	./crypt2base64 rulenidps >> nidpsrule-builtin-data.h            结果输出到.h文件，可替换对应的.h文件, 文件位置vs/src/endpoint/module/nidps/suricata/src
